@@ -10,7 +10,19 @@ const fromMonth = (...keys: TermPlanKey[]) => {
     ? `From ${money(Math.min(...prices) / 100)} / month`
     : <span className="sold-badge">Sold out</span>;
 };
-const fromHour = `From ${money(productPriceMinor(bookableProduct("meeting-4")!) / 100)} / hour`;
+// Real photos of the floor for the "Take a look inside" mosaic. `wide`
+// tiles span both columns on phones; `pos` aims the crop at the subject.
+const gallery = [
+  { key: "lounge", label: "Lounge", alt: "Blue sofa and armchair in the breakout lounge", pos: "50% 65%" },
+  { key: "cafe", label: "Café", alt: "Café counter with orange stools against a leaf-print wall", pos: "50% 60%", wide: true },
+  { key: "boardroom-door", label: "The Boardroom", alt: "Frosted glass door to the boardroom", pos: "50% 50%" },
+  { key: "boardroom", label: "Boardroom", alt: "Marble boardroom table facing a wall-mounted display", pos: "50% 62%" },
+  { key: "desks-storage", label: "Dedicated desks", alt: "Desks with mesh chairs and pedestal storage", pos: "50% 70%" },
+  { key: "cafe-tall", label: "Pantry", alt: "High café tables under pendant lights", pos: "50% 60%" },
+  { key: "desks-plants", label: "Open desks", alt: "Shared desks seen past a planter of green leaves", pos: "50% 78%", wide: true },
+  { key: "desks-row", label: "Hot desks", alt: "A long row of shared desks under track lighting", pos: "50% 65%" },
+];
+const fromHour =`From ${money(productPriceMinor(bookableProduct("meeting-4")!) / 100)} / hour`;
 export const metadata: Metadata = {title: "Collabix \u00b7 Work Lounge \u00b7 Bengaluru"};
 export default function Page() { return <div className="home">
 
@@ -130,11 +142,32 @@ export default function Page() { return <div className="home">
     </div>
   </section>
 
+  <section className="pad section-ivory" id="inside">
+    <div className="wrap">
+      <div className="sec-head reveal">
+        <span className="eyebrow">03 · Inside Collabix</span>
+        <h2 className="section-title"><span className="thin">Take a look</span> inside.</h2>
+        <p className="lead">The real floor at HRBR Layout — the desks, the boardroom, the lounge and the café.</p>
+      </div>
+      <div className="gallery reveal d1">
+        {gallery.map((g) => (
+          <figure key={g.key} className={`tile g-${g.key}${g.wide ? " wide" : ""}`}>
+            <Image fill sizes={g.wide ? "(max-width: 820px) 100vw, 50vw" : "(max-width: 820px) 50vw, 25vw"} src={`/collabix/img/photos/gallery/${g.key}.jpg`} alt={g.alt} style={{ objectPosition: g.pos }} />
+            <figcaption>{g.label}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <div className="reveal d2" style={{"marginTop": "2rem"}}>
+        <a className="link-arw" href="/book">Book a tour <span className="arw">→</span></a>
+      </div>
+    </div>
+  </section>
+
   
   <section className="pad section-ivory">
     <div className="wrap">
       <div className="sec-head reveal">
-        <span className="eyebrow">03 · Everything included</span>
+        <span className="eyebrow">04 · Everything included</span>
         <h2 className="section-title"><span className="thin">Membership that</span> takes care of the rest.</h2>
       </div>
       <div className="amenity-strip reveal d1">
@@ -177,7 +210,7 @@ export default function Page() { return <div className="home">
     <div className="wrap">
       <div className="loc">
         <div className="reveal">
-          <span className="eyebrow">04 · Find us</span>
+          <span className="eyebrow">05 · Find us</span>
           <h2 className="section-title" style={{"margin": "1rem 0 1.6rem"}}>Bengaluru.</h2>
           <div className="addr-row"><span className="lab">Address</span><span className="val">Collabix Work Lounge, 261, Ashwini Arcade, 3rd Floor, 100 Feet Road, HRBR Layout,<br />Bengaluru, Karnataka 560043</span></div>
           <div className="addr-row"><span className="lab">Hours</span><span className="val">Open 24/7, every day</span></div>
