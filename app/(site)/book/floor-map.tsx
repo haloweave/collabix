@@ -2,18 +2,15 @@
 import { useEffect, useRef, useState } from "react";
 import { FLOOR, FLOOR_OUTLINE, contextShapes, furniture, renderSeats, roomSeating } from "@/lib/floorplan";
 import type { RenderSeat } from "@/lib/floorplan";
-import { POD_NAMES, POD_TYPE, SPACE_NAMES, spaceLabel } from "@/lib/space-names";
+import { SPACE_NAMES, spaceLabel } from "@/lib/space-names";
 
 // "Origin, Axis, Summit" → "Executive Cabins", grouped for the key under the map.
-const KEY = [
-  ...Object.entries(
-    Object.values(SPACE_NAMES).reduce<Record<string, string[]>>((acc, s) => {
-      (acc[s.type] ??= []).push(s.name);
-      return acc;
-    }, {}),
-  ).map(([type, names]) => ({ type: names.length > 1 ? `${type}s` : type, names })),
-  { type: `${POD_TYPE}s`, names: [...POD_NAMES] },
-];
+const KEY = Object.entries(
+  Object.values(SPACE_NAMES).reduce<Record<string, string[]>>((acc, s) => {
+    (acc[s.type] ??= []).push(s.name);
+    return acc;
+  }, {}),
+).map(([type, names]) => ({ type: names.length > 1 ? `${type}s` : type, names }));
 
 type Slot = { resourceId: string; code: string; available: boolean };
 
@@ -115,10 +112,6 @@ export default function FloorMap({
               <text x={s.x + s.w / 2} y={s.y + s.h / 2 + (s.labelDy ?? 0)} className="fm-ctx-label">
                 {s.label}
               </text>
-              {/* The booths aren't sold online; they show as booked. */}
-              {s.kind === "booth" && (
-                <text x={s.x + s.w / 2} y={s.y + s.h - 14} className="fm-booked-tag fm-booth-tag">BOOKED</text>
-              )}
             </g>
           ))}
 
@@ -242,8 +235,9 @@ function DeskGlyph({
       <title>{seatTitle(seat, priceLabel)}</title>
       <rect className="fm-desk" x={plate.x + 2} y={plate.y + 2} width={plate.w - 4} height={plate.h - 4} rx={5} />
       <rect className="fm-chair" x={chair.x} y={chair.y} width={chair.w} height={chair.h} rx={7} />
+      {/* A micro pod shows its name; any other desk its number. */}
       <text x={plate.x + plate.w / 2} y={plate.y + plate.h / 2 + 2} className="fm-desk-num">
-        {seat.code.replace("D-", "")}
+        {seat.label ?? seat.code.replace("D-", "")}
       </text>
     </g>
   );
