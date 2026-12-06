@@ -14,7 +14,7 @@ export type Seat = {
   code: string;
   kind: SeatKind;
   zone: string;
-  bankId?: string; // desks only: which deskBank they came from
+  bankId?: string; // desks only: which deskBank they came from ("pods" for a pod)
   chair?: ChairSide; // desks only: which side of the desk the chair sits on
   label?: string;
   capacity: number;
@@ -43,7 +43,7 @@ export type DeskBank = {
 export type Room = Omit<Seat, "kind"> & { kind: "room" };
 
 export type ContextShape = {
-  kind: string; // pantry | lounge | reception | lobby | lift | stairs | restroom | booth | server | ups | entrance
+  kind: string; // pantry | lounge | reception | lobby | lift | stairs | restroom | server | ups | entrance
   label: string;
   x: number;
   y: number;
@@ -92,9 +92,6 @@ export const contextShapes: ContextShape[] = [
   { kind: "lift", label: "Lift", x: 295, y: 693, w: 165, h: 170 },
   { kind: "stairs", label: "Stairs", x: 280, y: 878, w: 315, h: 162 },
   { kind: "restroom", label: "Restrooms", x: 610, y: 878, w: 190, h: 255 },
-  { kind: "booth", label: "Focus", x: 1570, y: 673, w: 112, h: 110, labelDy: -30 },
-  { kind: "booth", label: "Pulse", x: 1570, y: 795, w: 112, h: 110, labelDy: -30 },
-  { kind: "booth", label: "Spark", x: 1570, y: 917, w: 112, h: 110, labelDy: -30 },
   { kind: "server", label: "Server", x: 1535, y: 18, w: 147, h: 75 },
   { kind: "ups", label: "UPS", x: 1535, y: 1048, w: 147, h: 77 },
 ];
@@ -108,9 +105,19 @@ export const deskBanks: DeskBank[] = [
   { id: "left-mid", zone: "Open desks", layout: "rows", anchor: { x: 313, y: 294 }, rows: 2, cols: 2, dx: 75, dy: 84 },
   // Six desks in the top-right corner, below the server room.
   { id: "right-top", zone: "Open desks", layout: "columns", anchor: { x: 1453, y: 165 }, rows: 3, cols: 2, dx: 80, dy: 100 },
-  // Eight desks in the bottom-right, between the lower cabins and the booths.
+  // Eight desks in the bottom-right, between the lower cabins and the pods.
   { id: "center-bottom", zone: "Open desks", layout: "columns", anchor: { x: 1293, y: 700 }, rows: 4, cols: 2, dx: 80, dy: 105 },
 ];
+
+// The three single-person micro pods down the right wall (Focus, Pulse, Spark,
+// top to bottom). Each is a desk in its own booth, booked like any other desk
+// and numbered after the banks (D-29 …); lib/space-names.ts gives their names.
+export const pods: { name: string; x: number; y: number }[] = [
+  { name: "Focus", x: 1570, y: 673 },
+  { name: "Pulse", x: 1570, y: 795 },
+  { name: "Spark", x: 1570, y: 917 },
+];
+const POD = { w: 112, h: 110 } as const;
 
 // Enclosed rooms, as drawn: the boardroom in the left wing, Nexus beside the
 // lift (it was the 4-seater meeting room), Origin and Axis top-right, Summit and
@@ -172,7 +179,7 @@ export const roomSeating: Record<string, RoomSeating> = {
 };
 
 // Fixed furniture in the shared areas, for orientation only: the pantry counter
-// and its eight stools, the lounge and lobby sofas, and a chair per booth.
+// and its eight stools, and the lounge and lobby sofas.
 export type Furniture = Box & { shape: "rect" | "seat" };
 
 const seatAt = (cx: number, cy: number): Furniture => ({ shape: "seat", x: cx - 13, y: cy - 13, w: 26, h: 26 });
@@ -185,9 +192,6 @@ export const furniture: Furniture[] = [
   { shape: "rect", x: 558, y: 318, w: 50, h: 120 },
   { shape: "rect", x: 639, y: 452, w: 116, h: 46 },
   { shape: "rect", x: 22, y: 760, w: 54, h: 180 },
-  seatAt(1626, 742),
-  seatAt(1626, 864),
-  seatAt(1626, 986),
 ];
 
 /** The rate_plan registry key a reservation on this resource is recorded
@@ -198,8 +202,9 @@ export function registryKeyFor(r: { code: string; kind: "desk" | "room" }): stri
   return "cabin-membership";
 }
 
-// Expand banks + rooms into the flat list of bookable resources. Desks are
-// numbered continuously (D-01, D-02, …) in bank/row/column order.
+// Expand banks, pods and rooms into the flat list of bookable resources. Desks
+// are numbered continuously (D-01, D-02, …) in bank/row/column order, then the
+// pods.
 export function seats(): Seat[] {
   const out: Seat[] = [];
   let n = 0;
@@ -224,6 +229,21 @@ export function seats(): Seat[] {
         });
       }
     }
+  }
+  for (const pod of pods) {
+    n += 1;
+    out.push({
+      code: `D-${String(n).padStart(2, "0")}`,
+      kind: "desk",
+      zone: "Open desks",
+      bankId: "pods",
+      chair: "bottom",
+      label: pod.name,
+      capacity: 1,
+      x: pod.x,
+      y: pod.y,
+      ...POD,
+    });
   }
   for (const room of rooms) out.push({ ...room });
   return out;

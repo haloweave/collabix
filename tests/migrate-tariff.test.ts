@@ -54,10 +54,10 @@ describe("migrateToTariff on the old production inventory", () => {
 
     const resources = await db.select().from(schema.resource);
     const enabled = resources.filter((r) => r.enabled);
-    expect(enabled.filter((r) => r.kind === "desk")).toHaveLength(28);
+    expect(enabled.filter((r) => r.kind === "desk")).toHaveLength(31); // 28 desks + 3 micro pods
     expect(enabled.filter((r) => r.kind === "room").map((r) => r.code).sort())
       .toEqual(["C-01", "C-02", "C-03", "C-04", "C-05", "M-01"]);
-    // Nothing is deleted: the 16 surplus desks are only switched off.
+    // Nothing is deleted: the 13 surplus desks are only switched off.
     expect(resources).toHaveLength(44 + 3 + 3);
 
     const plans = new Map((await db.select().from(schema.ratePlan)).map((p) => [p.key, p]));

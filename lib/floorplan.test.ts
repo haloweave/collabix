@@ -3,6 +3,7 @@ import {
   FLOOR,
   contextShapes,
   deskBanks,
+  pods,
   rooms,
   roomSeating,
   seats,
@@ -84,8 +85,8 @@ describe("floor geometry", () => {
     expect(roomSeats.length).toBe(rooms.length);
   });
 
-  test("inventory: 28 desks, 5 cabins (Nexus was the 4-seater meeting room), the boardroom", () => {
-    expect(seats().filter((s) => s.kind === "desk").length).toBe(28);
+  test("inventory: 28 desks, 3 micro pods, 5 cabins (Nexus was the 4-seater meeting room), the boardroom", () => {
+    expect(seats().filter((s) => s.kind === "desk").length).toBe(31);
     expect(rooms.map((r) => r.code)).toEqual(["M-01", "C-05", "C-01", "C-02", "C-03", "C-04"]);
     expect(rooms.find((r) => r.code === "M-01")).toMatchObject({ label: "The Boardroom", capacity: 8 });
     expect(rooms.find((r) => r.code === "C-05")).toMatchObject({ label: "Nexus", capacity: 4 });
@@ -99,8 +100,18 @@ describe("floor geometry", () => {
     expect(registryKeyFor({ code: "C-05", kind: "room" })).toBe("cabin-membership");
   });
 
-  test("desk count matches the declared banks", () => {
-    const declared = deskBanks.reduce((n, b) => n + b.rows * b.cols, 0);
+  test("the micro pods are single desks D-29 to D-31, named top to bottom", () => {
+    const podSeats = seats().filter((s) => s.bankId === "pods");
+    expect(podSeats.map((s) => [s.code, s.label])).toEqual([
+      ["D-29", "Focus"],
+      ["D-30", "Pulse"],
+      ["D-31", "Spark"],
+    ]);
+    for (const s of podSeats) expect(s).toMatchObject({ kind: "desk", capacity: 1, zone: "Open desks" });
+  });
+
+  test("desk count matches the declared banks and pods", () => {
+    const declared = deskBanks.reduce((n, b) => n + b.rows * b.cols, 0) + pods.length;
     const deskSeats = seats().filter((s) => s.kind === "desk");
     expect(deskSeats.length).toBe(declared);
   });

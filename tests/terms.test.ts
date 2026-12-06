@@ -9,7 +9,11 @@ import {
   holdTerm,
 } from "../lib/domain/reservations";
 import { addMonths } from "../lib/domain/term";
+import { seats } from "../lib/floorplan";
 import { makeClient, migrateDb, resetBookings, seedInventory, type TestDb } from "./helpers/db";
+
+// Every desk on the floor, micro pods included.
+const DESKS = seats().filter((s) => s.kind === "desk").length;
 
 let db: TestDb;
 let client: ReturnType<typeof makeClient>["client"];
@@ -57,7 +61,7 @@ describe("monthly & annual passes", () => {
     expect(await heldCode(held.reservationIds[0])).toMatch(/^D-/);
     // ₹8,500 × 3 + 18% GST.
     expect(held.quote.totalMinor).toBe(3009000);
-    expect(await free(months("dedicated-desk", 1))).toBe(27);
+    expect(await free(months("dedicated-desk", 1))).toBe(DESKS - 1);
   });
 
   test("a cabin term takes a cabin, never a meeting room", async () => {
@@ -75,7 +79,7 @@ describe("monthly & annual passes", () => {
     expect(new Set(codes).size).toBe(3);
     // ₹8,500 × 3 months × 3 desks + 18% GST.
     expect(held.quote.totalMinor).toBe(9027000);
-    expect(await free(months("dedicated-desk", 1))).toBe(25);
+    expect(await free(months("dedicated-desk", 1))).toBe(DESKS - 3);
   });
 
   test("a cabin term can take several cabins, but not more than are free", async () => {
@@ -109,7 +113,7 @@ describe("monthly & annual passes", () => {
 
   test("a day pass inside the term cannot take the held desk", async () => {
     const day = addMonths(START, 1);
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < DESKS; i++) {
       const r = await holdTerm(db, { ...months("dedicated-desk", 2), ...guest });
       expect(r.ok).toBe(true);
     }
@@ -119,12 +123,12 @@ describe("monthly & annual passes", () => {
 
   test("a desk booked on any day of the term is not offered for it", async () => {
     const day = addMonths(START, 2);
-    const pass = await holdReservation(db, { productKey: "day-full", date: day, people: 28, ...guest });
+    const pass = await holdReservation(db, { productKey: "day-full", date: day, people: DESKS, ...guest });
     expect(pass.ok).toBe(true);
     expect(await free(months("dedicated-desk", 3))).toBe(0);
     expect(await holdTerm(db, { ...months("dedicated-desk", 3), ...guest })).toEqual({ ok: false, error: "seat_unavailable" });
     // A term ending before that day is unaffected.
-    expect(await free(months("dedicated-desk", 1))).toBe(28);
+    expect(await free(months("dedicated-desk", 1))).toBe(DESKS);
   });
 
   test("back-to-back terms on the same cabin do not overlap", async () => {
@@ -218,7 +222,7 @@ describe("a mix of plans in one booking", () => {
     expect(held.quote.subtotalMinor).toBe(20100000);
     expect(held.quote.totalMinor).toBe(23718000);
     expect(held.quote.lines).toHaveLength(3);
-    expect(await free(months("dedicated-desk", 1))).toBe(25);
+    expect(await free(months("dedicated-desk", 1))).toBe(DESKS - 3);
     expect(await free(months("cabin-enterprise", 1))).toBe(4);
     expect((await confirmBooking(db, { bookingId: held.bookingId })).ok).toBe(true);
   });
@@ -283,15 +287,16 @@ describe("a mix of plans in one booking", () => {
       ], 1),
     );
     expect(held).toEqual({ ok: false, error: "seat_unavailable" });
-    expect(await free(months("dedicated-desk", 1))).toBe(28);
+    expect(await free(months("dedicated-desk", 1))).toBe(DESKS);
   });
 
-  test("desk plans share the 28 desks", async () => {
+  test("desk plans share the same desks", async () => {
+    // Between them, one desk more than the floor has.
     const held = await holdTerm(
       db,
       mix([
-        { planKey: "dedicated-desk-pro", spaces: 15 },
-        { planKey: "dedicated-desk", spaces: 14 },
+        { planKey: "dedicated-desk-pro", spaces: 16 },
+        { planKey: "dedicated-desk", spaces: DESKS + 1 - 16 },
       ]),
     );
     expect(held).toEqual({ ok: false, error: "seat_unavailable" });
