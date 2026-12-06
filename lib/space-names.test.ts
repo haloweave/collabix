@@ -23,6 +23,15 @@ describe("space names", () => {
     expect(spaceLabel("D-07")).toBe("Desk 07");
   });
 
+  test("the micro pods are desks known by name", () => {
+    expect([spaceName("D-29"), spaceType("D-29")]).toEqual(["Focus", "Micro Pod"]);
+    expect([spaceName("D-30"), spaceType("D-30")]).toEqual(["Pulse", "Micro Pod"]);
+    expect([spaceName("D-31"), spaceType("D-31")]).toEqual(["Spark", "Micro Pod"]);
+    expect(spaceLabel("D-29")).toBe("Focus (Micro Pod)");
+    expect(staffSpace("D-30")).toBe("Pulse (D-30)");
+    expect(spacesText(["D-29", "D-12"])).toBe("Desk 12, Focus (Micro Pod)");
+  });
+
   test("staff see the name with the code they know", () => {
     expect(staffSpace("C-01")).toBe("Origin (C-01)");
     expect(staffSpace("D-07")).toBe("D-07");

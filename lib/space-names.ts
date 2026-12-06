@@ -12,23 +12,27 @@ export const SPACE_NAMES: Record<string, Named> = {
   "C-04": { name: "Vertex", type: "4-Seater Meeting Room" },
   "C-05": { name: "Nexus", type: "4-Seater Meeting Room" },
   "M-01": { name: "The Boardroom", type: "8-Seater Conference Room" },
+  // The micro pods are desks (booked with any desk plan) with names of their
+  // own, top to bottom down the right wall (lib/floorplan.ts `pods`).
+  "D-29": { name: "Focus", type: "Micro Pod" },
+  "D-30": { name: "Pulse", type: "Micro Pod" },
+  "D-31": { name: "Spark", type: "Micro Pod" },
 };
-
-/** The micro pods on the floor plan, top to bottom (not bookable online). */
-export const POD_NAMES = ["Focus", "Pulse", "Spark"] as const;
-export const POD_TYPE = "Micro Pod";
 
 const deskNo = (code: string) => code.replace(/^D-/, "");
 
-/** "Origin", "The Boardroom" or "Desk 07". */
+/** A desk without a name of its own: shown by its number. */
+const plainDesk = (code: string) => code.startsWith("D-") && !SPACE_NAMES[code];
+
+/** "Origin", "The Boardroom", "Focus" or "Desk 07". */
 export function spaceName(code: string): string {
-  if (code.startsWith("D-")) return `Desk ${deskNo(code)}`;
+  if (plainDesk(code)) return `Desk ${deskNo(code)}`;
   return SPACE_NAMES[code]?.name ?? code;
 }
 
-/** "Executive Cabin", "4-Seater Meeting Room", "Shared Desk"; "" if unknown. */
+/** "Executive Cabin", "Micro Pod", "Shared Desk"; "" if unknown. */
 export function spaceType(code: string): string {
-  if (code.startsWith("D-")) return "Shared Desk";
+  if (plainDesk(code)) return "Shared Desk";
   return SPACE_NAMES[code]?.type ?? "";
 }
 
@@ -44,11 +48,11 @@ export function staffSpace(code: string): string {
   return named ? `${named.name} (${code})` : code;
 }
 
-/** Several spaces in one line: desks grouped ("Desks 12, 14"), then each room
- * by its label, joined with commas. */
+/** Several spaces in one line: numbered desks grouped ("Desks 12, 14"), then
+ * each named space (pod, cabin, room) by its label, joined with commas. */
 export function spacesText(codes: string[]): string {
-  const desks = codes.filter((c) => c.startsWith("D-")).map(deskNo).sort();
-  const rooms = codes.filter((c) => !c.startsWith("D-")).sort();
+  const desks = codes.filter(plainDesk).map(deskNo).sort();
+  const rooms = codes.filter((c) => !plainDesk(c)).sort();
   const parts = [
     desks.length ? `${desks.length === 1 ? "Desk" : "Desks"} ${desks.join(", ")}` : "",
     ...rooms.map(spaceLabel),
