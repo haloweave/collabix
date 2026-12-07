@@ -3,12 +3,13 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { bookableProduct, findTermPlan, money, productPriceMinor, termMonthlyMinor, type TermPlanKey } from "@/lib/tariff";
 // Starting prices for the space cards, straight from the tariff.
-// The cheapest of the given plans still on sale, or a Sold out badge.
+// The cheapest of the given plans still on sale, else the cheapest listed
+// (the homepage never shows a Sold out badge).
 const fromMonth = (...keys: TermPlanKey[]) => {
-  const prices = keys.map((k) => findTermPlan(k)!).filter((p) => p.onSale).map((p) => termMonthlyMinor(p));
-  return prices.length
-    ? `From ${money(Math.min(...prices) / 100)} / month`
-    : <span className="sold-badge">Sold out</span>;
+  const plans = keys.map((k) => findTermPlan(k)!);
+  const onSale = plans.filter((p) => p.onSale);
+  const prices = (onSale.length ? onSale : plans).map((p) => termMonthlyMinor(p));
+  return `From ${money(Math.min(...prices) / 100)} / month`;
 };
 // Real photos of the floor for the "Take a look inside" mosaic. `wide`
 // tiles span both columns on phones; `pos` aims the crop at the subject.
