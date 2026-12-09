@@ -82,10 +82,10 @@ describe("monthly & annual term plans", () => {
     expect(REGISTRY_PLANS.find((p) => p.key === "cabin-base")?.appliesToKind).toBe("room");
   });
 
-  test("sold-out plans stay listed but can't be booked", () => {
-    for (const key of ["hot-desk", "cabin-base", "cabin-pro"]) expect(findTermPlan(key)).toMatchObject({ onSale: false });
-    expect(SALE_TERM_PLANS.map((p) => p.key)).toEqual(["dedicated-desk", "dedicated-desk-pro", "cabin-enterprise"]);
+  test("every term plan is on sale while no tariff row is sold out", () => {
+    for (const key of ["hot-desk", "cabin-base", "cabin-pro"]) expect(findTermPlan(key)).toMatchObject({ onSale: true });
+    expect(SALE_TERM_PLANS.map((p) => p.key)).toEqual(TERM_PLANS.map((p) => p.key));
     const soldOut = tariff.flatMap((s) => s.rows).filter((r) => r.soldOut).map((r) => r.name);
-    expect(soldOut).toEqual(["Hot Desk Flexi", "Cabin · Base", "Cabin · Pro"]);
+    expect(soldOut).toEqual([]);
   });
 });

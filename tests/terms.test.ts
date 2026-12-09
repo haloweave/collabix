@@ -154,9 +154,9 @@ describe("monthly & annual passes", () => {
     expect(r.ok).toBe(false);
   });
 
-  test("sold-out plans can't be booked, alone or in a mix", async () => {
+  test("plans back on sale can be booked, alone or in a mix", async () => {
     for (const plan of ["hot-desk", "cabin-base", "cabin-pro"])
-      expect(await holdTerm(db, { ...months(plan, 1), ...guest })).toEqual({ ok: false, error: "unknown_plan" });
+      expect((await holdTerm(db, { ...months(plan, 1), ...guest })).ok).toBe(true);
     const mixed = await holdTerm(db, {
       items: [{ planKey: "dedicated-desk", spaces: 1 }, { planKey: "hot-desk", spaces: 1 }],
       date: START,
@@ -164,7 +164,7 @@ describe("monthly & annual passes", () => {
       count: 1,
       ...guest,
     });
-    expect(mixed).toEqual({ ok: false, error: "unknown_plan" });
+    expect(mixed.ok).toBe(true);
   });
 
   test("meeting-room availability ignores cabin terms", async () => {
